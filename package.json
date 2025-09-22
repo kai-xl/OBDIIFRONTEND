@@ -1,0 +1,40 @@
+{
+  "name": "obd2-dashboard",
+  "version": "1.0.0",
+  "description": "OBD2 Bluetooth Dashboard for Windows",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder",
+    "rebuild": "electron-rebuild"
+  },
+  "keywords": ["obd2", "dashboard", "electron", "automotive"],
+  "author": "Your Name",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^27.0.0",
+    "electron-builder": "^24.6.4",
+    "electron-rebuild": "^3.2.9"
+  },
+  "dependencies": {
+    "serialport": "^12.0.0",
+    "chart.js": "^4.4.0"
+  },
+  "build": {
+    "appId": "com.obd2dashboard.app",
+    "productName": "OBD2 Dashboard",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!node_modules",
+      "!dist"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    }
+  }
+}

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OBD2 Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header hover zone -->
+        <div class="header-hover-zone"></div>
+
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <h1>OBD2 Dashboard</h1>
+                <div class="nav-buttons">
+                    <button id="dashboard1Btn" class="nav-btn active">Classic</button>
+                    <button id="dashboard2Btn" class="nav-btn">Modern</button>
+                    <button id="dashboard3Btn" class="nav-btn">O2 Sensor</button>
+                    <button id="dashboard4Btn" class="nav-btn">Graphs</button>
+                </div>
+            </div>
+
+            <div class="header-controls">
+                <div class="color-controls">
+                    <label for="colorPicker">Theme:</label>
+                    <select id="colorPicker">
+                        <option value="#00ff88">Green</option>
+                        <option value="#4488ff">Blue</option>
+                        <option value="#ff4444">Red</option>
+                        <option value="#ffaa00">Orange</option>
+                        <option value="#aa44ff" selected>Purple</option>
+                        <option value="#44ffff">Cyan</option>
+                    </select>
+                </div>
+
+                <div class="connection-controls">
+                    <select id="portSelect" disabled>
+                        <option value="">Select COM Port</option>
+                    </select>
+                    <select id="baudSelect">
+                        <option value="9600">9600</option>
+                        <option value="38400" selected>38400</option>
+                        <option value="115200">115200</option>
+                    </select>
+                    <button id="connectBtn">Connect</button>
+                    <button id="simBtn">Sim</button>
+                    <button id="disconnectBtn" disabled>Disconnect</button>
+                    <button id="fullscreenBtn" title="Toggle Fullscreen (F11)">⛶</button>
+                    <button id="miniO2Btn" title="Toggle Mini O2 Graph">📊</button>
+                    <div class="connection-status">
+                        <span id="statusIndicator" class="status-disconnected"></span>
+                        <span id="statusText">Disconnected</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Classic Dashboard -->
+        <main class="dashboard-main" id="dashboard1">
+            <!-- Primary Gauges -->
+            <div class="gauge-section primary-gauges">
+                <div class="gauge-container">
+                    <div class="gauge" id="rpmGauge">
+                        <canvas width="200" height="200"></canvas>
+                        <div class="gauge-label">RPM</div>
+                        <div class="gauge-value" id="rpmValue">0</div>
+                    </div>
+                </div>
+
+                <div class="gauge-container">
+                    <div class="gauge" id="speedGauge">
+                        <canvas width="200" height="200"></canvas>
+                        <div class="gauge-label">Speed</div>
+                        <div class="gauge-value" id="speedValue">0 km/h</div>
+                    </div>
+                </div>
+
+                <div class="gauge-container">
+                    <div class="gauge" id="throttleGauge">
+                        <canvas width="200" height="200"></canvas>
+                        <div class="gauge-label">Throttle</div>
+                        <div class="gauge-value" id="throttleValue">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Secondary Displays -->
+            <div class="info-section">
+                <div class="info-card">
+                    <div class="info-label">Coolant Temp</div>
+                    <div class="info-value" id="coolantValue">--°C</div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-label">Engine Load</div>
+                    <div class="info-value" id="loadValue">--%</div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-label">Fuel Level</div>
+                    <div class="info-value" id="fuelValue">--%</div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-label">Intake Temp</div>
+                    <div class="info-value" id="intakeValue">--°C</div>
+                </div>
+            </div>
+
+            <!-- Data Log -->
+            <div class="log-section">
+                <h3>OBD Data Log</h3>
+                <div id="dataLog" class="data-log"></div>
+            </div>
+        </main>
+
+        <!-- Modern Dashboard -->
+        <main class="dashboard-main modern-dashboard" id="dashboard2" style="display: none;">
+            <!-- Modern Grid Layout -->
+            <div class="modern-grid">
+                <!-- Large Speed Display -->
+                <div class="modern-card large-card">
+                    <div class="modern-gauge-container">
+                        <canvas id="modernSpeedGauge" width="300" height="300"></canvas>
+                        <div class="modern-gauge-center">
+                            <div class="modern-value" id="modernSpeedValue">0</div>
+                            <div class="modern-unit">mph</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RPM Bar -->
+                <div class="modern-card bar-card">
+                    <div class="modern-label">RPM</div>
+                    <div class="bar-container">
+                        <div class="bar-fill" id="rpmBar"></div>
+                        <div class="bar-value" id="modernRpmValue">0</div>
+                    </div>
+                </div>
+
+                <!-- Digital Readouts -->
+                <div class="modern-card digital-card">
+                    <div class="digital-item">
+                        <span class="digital-label">Throttle</span>
+                        <span class="digital-value" id="modernThrottleValue">0%</span>
+                    </div>
+                    <div class="digital-item">
+                        <span class="digital-label">Coolant</span>
+                        <span class="digital-value" id="modernCoolantValue">--°C</span>
+                    </div>
+                    <div class="digital-item">
+                        <span class="digital-label">Load</span>
+                        <span class="digital-value" id="modernLoadValue">--%</span>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- O2 Sensor Dashboard -->
+        <main class="dashboard-main o2-dashboard" id="dashboard3" style="display: none;">
+            <div class="o2-container">
+                <div class="o2-main-display">
+                    <div class="o2-value" id="o2Value">0.45</div>
+                    <div class="o2-unit">O2 levels</div>
+                </div>
+                <div class="rpm-display">
+                    <div class="rpm-label">RPMS</div>
+                    <div class="rpm-value" id="o2RpmValue">0</div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Graphs Dashboard -->
+        <main class="dashboard-main graphs-dashboard" id="dashboard4" style="display: none;">
+            <div class="o2-graph-container">
+                <div class="o2-graph-card">
+                    <h3>O2 Sensor Data Over Time</h3>
+                    <canvas id="o2Chart"></canvas>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Mini O2 Graph (Bottom Left Corner) -->
+    <div id="miniO2Container" class="mini-o2-container" style="display: none;">
+        <div class="mini-o2-header">
+            <span>O2 Sensor</span>
+        </div>
+        <canvas id="miniO2Chart" width="200" height="120"></canvas>
+    </div>
+
+    <!-- Logo (Bottom Right Corner) -->
+    <div class="logo-container">
+        <img src="../juniperopen.png" alt="Logo" class="bottom-logo">
+    </div>
+
+    <script src="obd2.js"></script>
+    <script src="renderer.js"></script>
+</body>
+</html>
