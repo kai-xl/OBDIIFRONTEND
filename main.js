@@ -129,27 +129,73 @@ ipcMain.handle('connect-obd', async (event, portPath, baudRate = 38400) => {
     parser = obdPort.pipe(new ReadlineParser({ delimiter: '\r' }));
 
     return new Promise((resolve, reject) => {
+      const initTimeout = setTimeout(() => {
+        reject(new Error('Connection timeout - OBD2 adapter not responding'));
+      }, 10000); // 10 second timeout
+
+      let initStep = 0;
+      let responseBuffer = [];
+
       obdPort.open((err) => {
         if (err) {
+          clearTimeout(initTimeout);
           reject(err);
           return;
         }
 
         parser.on('data', (data) => {
-          handleOBDResponse(data.trim());
+          const response = data.trim();
+          console.log(`OBD Response: "${response}"`);
+
+          // Handle initialization responses
+          if (initStep < 4) {
+            responseBuffer.push(response);
+
+            // Check for positive responses during initialization
+            if (response.includes('OK') || response.includes('ELM327') || response.includes('>')) {
+              handleInitStep();
+            } else if (response.includes('NO DATA') || response.includes('ERROR') || response.includes('?')) {
+              clearTimeout(initTimeout);
+              reject(new Error(`OBD2 initialization failed at step ${initStep}: ${response}`));
+              return;
+            }
+          } else {
+            // Normal operation - handle OBD data
+            handleOBDResponse(response);
+          }
         });
 
-        // Initialize ELM327
-        setTimeout(() => {
-          sendOBDCommand('ATZ'); // Reset
-          setTimeout(() => {
-            sendOBDCommand('ATE0'); // Echo off
-            setTimeout(() => {
-              sendOBDCommand('ATSP0'); // Auto protocol
+        function handleInitStep() {
+          initStep++;
+          console.log(`Init step ${initStep} completed`);
+
+          switch (initStep) {
+            case 1:
+              // Reset completed, turn off echo
+              setTimeout(() => sendOBDCommand('ATE0'), 300);
+              break;
+            case 2:
+              // Echo off completed, set auto protocol
+              setTimeout(() => sendOBDCommand('ATSP0'), 300);
+              break;
+            case 3:
+              // Protocol set, test with a simple PID
+              setTimeout(() => sendOBDCommand('0100'), 300);
+              break;
+            case 4:
+              // Test command responded - connection successful
+              clearTimeout(initTimeout);
               isConnected = true;
-              resolve({ success: true, message: 'Connected successfully' });
-            }, 500);
-          }, 500);
+              console.log('OBD2 connection established successfully');
+              resolve({ success: true, message: 'Connected to OBD2 adapter successfully' });
+              break;
+          }
+        }
+
+        // Start initialization sequence
+        console.log('Starting ELM327 initialization...');
+        setTimeout(() => {
+          sendOBDCommand('ATZ'); // Reset ELM327
         }, 1000);
       });
     });
@@ -184,10 +230,19 @@ function sendOBDCommand(command) {
 function handleOBDResponse(data) {
   if (!data || data.length < 4) return;
 
+  // Filter out ELM327 status messages during normal operation
+  const cleanData = data.trim();
+  if (cleanData === '>' || cleanData === 'OK' || cleanData === 'SEARCHING...' ||
+      cleanData.includes('STOPPED') || cleanData.includes('BUS INIT')) {
+    return;
+  }
+
+  console.log(`Processing OBD data: ${cleanData}`);
+
   // Check if mainWindow exists and is not destroyed
   if (mainWindow && !mainWindow.isDestroyed()) {
     // Send raw data to renderer for parsing
-    mainWindow.webContents.send('obd-data', data);
+    mainWindow.webContents.send('obd-data', cleanData);
   }
 }
 
@@ -195,16 +250,28 @@ function handleOBDResponse(data) {
 let pollingInterval;
 
 ipcMain.handle('start-polling', () => {
-  if (!isConnected) return;
+  if (!isConnected || simulationMode) return;
+
+  console.log('Starting OBD2 data polling...');
 
   pollingInterval = setInterval(() => {
+    if (!isConnected || !obdPort || !obdPort.isOpen) {
+      console.log('Stopping polling - connection lost');
+      if (pollingInterval) {
+        clearInterval(pollingInterval);
+        pollingInterval = null;
+      }
+      return;
+    }
+
+    // Slower, more reliable polling for real OBD2 adapters
     sendOBDCommand('010C'); // RPM
-    setTimeout(() => sendOBDCommand('010D'), 50); // Speed
-    setTimeout(() => sendOBDCommand('0111'), 100); // Throttle
-    setTimeout(() => sendOBDCommand('0105'), 150); // Coolant temp
-    setTimeout(() => sendOBDCommand('0104'), 200); // Engine load
-    setTimeout(() => sendOBDCommand('0114'), 250); // O2 Sensor Bank 1 Sensor 1
-  }, 200); // Ultra fast polling - 200ms for super smooth gauges
+    setTimeout(() => sendOBDCommand('010D'), 100); // Speed
+    setTimeout(() => sendOBDCommand('0111'), 200); // Throttle
+    setTimeout(() => sendOBDCommand('0105'), 300); // Coolant temp
+    setTimeout(() => sendOBDCommand('0104'), 400); // Engine load
+    setTimeout(() => sendOBDCommand('0114'), 500); // O2 Sensor Bank 1 Sensor 1
+  }, 1000); // Slower 1 second polling for real adapters
 });
 
 ipcMain.handle('stop-polling', () => {

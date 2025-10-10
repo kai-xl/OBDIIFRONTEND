@@ -25,16 +25,23 @@
     "appId": "com.obd2dashboard.app",
     "productName": "OBD2 Dashboard",
     "directories": {
-      "output": "dist"
+      "output": "releases"
     },
     "files": [
       "**/*",
       "!node_modules",
-      "!dist"
+      "!releases",
+      "!dist",
+      "!.git"
     ],
     "win": {
-      "target": "nsis",
-      "icon": "assets/icon.ico"
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     }
   }
 }

@@ -637,12 +637,13 @@ class Dashboard {
         try {
             this.elements.connectBtn.disabled = true;
             this.elements.connectBtn.textContent = 'Connecting...';
+            this.addLogEntry(`Attempting to connect to ${selectedPort} at ${selectedBaud} baud...`, 'info');
 
             const result = await window.electronAPI.connectOBD(selectedPort, selectedBaud);
 
             if (result.success) {
                 this.isConnected = true;
-                this.updateConnectionStatus(true);
+                this.updateConnectionStatus(true, 'Connected');
                 this.elements.connectBtn.disabled = true;
                 this.elements.disconnectBtn.disabled = false;
                 this.elements.portSelect.disabled = true;
@@ -650,13 +651,22 @@ class Dashboard {
 
                 // Start polling for data
                 await window.electronAPI.startPolling();
-                this.addLogEntry('Connected to OBD2 adapter', 'success');
+                this.addLogEntry('Successfully connected to OBD2 adapter - reading vehicle data...', 'success');
+                this.addLogEntry('If no data appears, make sure your vehicle is running and supports OBD2', 'info');
             } else {
                 throw new Error(result.message);
             }
         } catch (error) {
             console.error('Connection error:', error);
             this.addLogEntry(`Connection failed: ${error.message}`, 'error');
+
+            // Provide helpful error messages
+            if (error.message.includes('timeout')) {
+                this.addLogEntry('Tip: Make sure OBD2 adapter is plugged in and vehicle is running', 'info');
+            } else if (error.message.includes('Access denied') || error.message.includes('in use')) {
+                this.addLogEntry('Tip: Close any other apps using this COM port and try again', 'info');
+            }
+
             alert(`Connection failed: ${error.message}`);
         } finally {
             this.elements.connectBtn.textContent = 'Connect';
